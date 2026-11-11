@@ -50,6 +50,20 @@
       "when": 1793966228264,
       "tag": "0006_position_show_in_overview",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1794319289483,
+      "tag": "0007_seo_page",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1794392820665,
+      "tag": "0008_remove_bio_site_seo",
+      "breakpoints": true
     }
   ]
 }

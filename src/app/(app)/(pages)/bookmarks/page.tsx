@@ -22,26 +22,28 @@ import {
   getBookmarks,
   getProfile,
 } from "@/features/portfolio/data/queries"
+import { getPageSeo } from "@/features/seo/data/queries"
 
 const title = "Bookmarks"
 const description =
   "Hand-picked articles, courses, books, and references worth your time."
 
-const ogImage = `/og/simple?title=${encodeURIComponent(title)}&description=${encodeURIComponent(description)}`
-
 export async function generateMetadata(): Promise<Metadata> {
-  const [profile, twitter] = await Promise.all([
+  const [profile, seo] = await Promise.all([
     getProfile(),
-    twitterCard(ogImage),
+    getPageSeo("bookmarks", "en"),
   ])
+  const ogImage = `/og/simple?title=${encodeURIComponent(seo.title)}&description=${encodeURIComponent(seo.description)}`
 
   return {
-    title,
-    description,
+    title: { absolute: seo.title },
+    description: seo.description,
     alternates: {
       canonical: "/bookmarks",
     },
     openGraph: {
+      title: seo.title,
+      description: seo.description,
       siteName: profile.displayName,
       url: "/bookmarks",
       type: "website",
@@ -49,10 +51,10 @@ export async function generateMetadata(): Promise<Metadata> {
         url: ogImage,
         width: 1200,
         height: 630,
-        alt: title,
+        alt: seo.title,
       },
     },
-    twitter,
+    twitter: await twitterCard(ogImage, seo),
   }
 }
 

@@ -25,6 +25,7 @@ import {
 } from "@/features/blog/lib/metadata"
 import { blogPath, postPath } from "@/features/blog/lib/paths"
 import type { PostSummary } from "@/features/blog/types"
+import { getPageSeo } from "@/features/seo/data/queries"
 
 type Props = { params: Promise<{ locale: string }> }
 
@@ -36,13 +37,13 @@ async function resolveLocale(params: Props["params"]): Promise<Locale> {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const locale = await resolveLocale(params)
-  const t = getMessages(locale).blog
+  const seo = await getPageSeo("blog", locale)
   const path = blogPath(locale)
-  const image = ogImageUrl(t.title, t.description)
+  const image = ogImageUrl(seo.title, seo.description)
 
   return {
-    title: t.title,
-    description: t.description,
+    title: { absolute: seo.title },
+    description: seo.description,
     alternates: {
       canonical: path,
       languages: languageAlternates(
@@ -55,11 +56,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
         locale,
         LOCALES.filter((item) => item !== locale)
       )),
+      title: seo.title,
+      description: seo.description,
       url: path,
       type: "website",
-      images: { url: image, width: 1200, height: 630, alt: t.title },
+      images: { url: image, width: 1200, height: 630, alt: seo.title },
     },
-    twitter: await twitterCard(image),
+    twitter: await twitterCard(image, seo),
   }
 }
 

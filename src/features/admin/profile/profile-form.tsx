@@ -106,17 +106,8 @@ export function ProfileForm({ initial }: { initial: ProfileFormData }) {
 
       <FormSection
         title="Introduction"
-        description="The short bio, the rotating taglines under your name and the About section."
+        description="The rotating taglines under your name and the About section."
       >
-        <Field data-invalid={Boolean(errors.bio) || undefined}>
-          <FieldLabel htmlFor="bio">Bio</FieldLabel>
-          <Input id="bio" {...register("bio")} />
-          <FieldDescription>
-            One sentence. Also used as the site description.
-          </FieldDescription>
-          <FieldError errors={[errors.bio]} />
-        </Field>
-
         <Field>
           <FieldLabel htmlFor="taglines">Taglines</FieldLabel>
           <Controller
@@ -249,8 +240,8 @@ export function ProfileForm({ initial }: { initial: ProfileFormData }) {
             )}
           />
           <FieldDescription>
-            1200×630 recommended. Without one, an image is generated from your
-            name and bio.
+            1200×630 recommended. Without one, an image is generated from the
+            home page title and description in SEO.
           </FieldDescription>
         </Field>
       </FormSection>

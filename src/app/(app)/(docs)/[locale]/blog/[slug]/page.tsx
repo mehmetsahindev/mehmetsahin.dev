@@ -45,6 +45,7 @@ import {
 } from "@/features/doc/components/doc-layout"
 import { DocPageRoot } from "@/features/doc/components/doc-page-root"
 import { DocShareMenu } from "@/features/doc/components/doc-share-menu"
+import { formatPostDate, getPageSeo } from "@/features/seo/data/queries"
 
 type Props = { params: Promise<{ locale: string; slug: string }> }
 
@@ -60,6 +61,11 @@ async function loadPost(params: Props["params"]) {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const post = await loadPost(params)
+  const seo = await getPageSeo("blogPost", post.locale, {
+    postTitle: post.title,
+    postSummary: post.summary,
+    postDate: formatPostDate(post.publishedAt, post.locale),
+  })
   const path = postPath(post.locale, post.slug)
   const otherLocales = post.translations
     .map((item) => item.locale)
@@ -74,15 +80,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
         alt: post.title,
       }
     : {
-        url: ogImageUrl(post.title, post.summary),
+        url: ogImageUrl(seo.title, seo.description),
         width: 1200,
         height: 630,
         alt: post.title,
       }
 
   return {
-    title: post.title,
-    description: post.summary,
+    title: { absolute: seo.title },
+    description: seo.description,
     alternates: {
       canonical: path,
       languages: languageAlternates(
@@ -97,6 +103,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     },
     openGraph: {
       ...(await openGraphBase(post.locale, otherLocales)),
+      title: seo.title,
+      description: seo.description,
       url: path,
       type: "article",
       publishedTime: new Date(post.publishedAt).toISOString(),
@@ -104,7 +112,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       authors: [SITE_URL],
       images: image,
     },
-    twitter: await twitterCard(image.url),
+    twitter: await twitterCard(image.url, seo),
   }
 }
 

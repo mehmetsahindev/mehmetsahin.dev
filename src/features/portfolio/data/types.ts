@@ -11,7 +11,6 @@ export type ProfileData = {
   displayName: string
   username: string
   jobTitle: string
-  bio: string
   taglines: string[]
   about: string
   location: string
@@ -111,4 +110,5 @@ export type BookmarkData = {
 
 export type SiteSettingsData = {
   homeSections: Record<string, boolean>
+  siteSeo: Partial<Record<string, string>>
 }

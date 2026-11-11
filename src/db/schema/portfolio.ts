@@ -47,7 +47,6 @@ export const profile = pgTable("profile", {
   username: text("username").notNull().default(""),
   jobTitle: text("job_title").notNull().default(""),
   /** One line, also used as the site description. */
-  bio: text("bio").notNull().default(""),
   /** Phrases rotated under the name in the profile header. */
   taglines: text("taglines").array().notNull().default([]),
   /** Markdown. */
@@ -69,6 +68,14 @@ export const profile = pgTable("profile", {
 
 export type HomeSectionsSettings = Record<string, boolean>
 
+/** Site-wide texts edited in the admin SEO section; empty means default. */
+export type SiteSeoSettings = {
+  manifestName?: string
+  manifestShortName?: string
+  manifestDescription?: string
+  llmsIntro?: string
+}
+
 export const siteSettings = pgTable("site_settings", {
   id: integer("id").primaryKey().default(1),
   /** Visibility per home page section id; missing ids are visible. */
@@ -76,6 +83,7 @@ export const siteSettings = pgTable("site_settings", {
     .$type<HomeSectionsSettings>()
     .notNull()
     .default({}),
+  siteSeo: jsonb("site_seo").$type<SiteSeoSettings>().notNull().default({}),
   /**
    * When the content in `seed/` was applied (or skipped because the database
    * already had content). Set once, so the seed never runs again.

@@ -71,7 +71,6 @@
         "display_name": "Mehmet Şahin",
         "username": "mehmetsahindev",
         "job_title": "Software Developer",
-        "bio": "Software Developer.",
         "taglines": [
           "Computer Engineer"
         ],
@@ -97,6 +96,15 @@
         "home_sections": {},
         "created_at": "2026-11-05T10:36:45.69486+00:00",
         "updated_at": "2026-11-05T10:36:45.69486+00:00"
+      }
+    ],
+    "seo_page": [
+      {
+        "page": "home",
+        "locale": "en",
+        "title": "",
+        "description": "Software Developer.",
+        "updated_at": "2026-11-05T11:58:46.389+00:00"
       }
     ],
     "social_link": [

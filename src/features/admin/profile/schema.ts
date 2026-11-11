@@ -17,7 +17,6 @@ export const profileSchema = z.object({
   lastName: z.string().trim().max(60),
   username: z.string().trim().max(60),
   jobTitle: z.string().trim().max(80),
-  bio: z.string().trim().max(200),
   taglines: z.array(z.string().trim().min(1).max(120)).max(10),
   about: z.string().max(10_000),
   location: z.string().trim().max(100),

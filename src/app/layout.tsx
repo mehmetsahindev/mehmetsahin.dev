@@ -16,6 +16,7 @@ import { fontVariables } from "@/lib/fonts"
 import { isNoindex } from "@/lib/indexing"
 import { Providers } from "@/components/providers"
 import { getProfile, getXHandle } from "@/features/portfolio/data/queries"
+import { getPageSeo } from "@/features/seo/data/queries"
 
 // Content comes from the database (cached and revalidated on save), which is
 // not reachable while building the Docker image.
@@ -37,25 +38,31 @@ const darkModeScript = String.raw`
 `
 
 export async function generateMetadata(): Promise<Metadata> {
-  const [profile, xHandle] = await Promise.all([getProfile(), getXHandle()])
+  const [profile, xHandle, home] = await Promise.all([
+    getProfile(),
+    getXHandle(),
+    getPageSeo("home", DEFAULT_LOCALE),
+  ])
   const ogImage =
     profile.ogImageUrl ??
-    `/og/simple?title=${encodeURIComponent(profile.displayName)}&description=${encodeURIComponent(profile.bio)}`
+    `/og/simple?title=${encodeURIComponent(home.title)}&description=${encodeURIComponent(home.description)}`
 
   return {
     metadataBase: new URL(SITE_URL),
+    // Pages edited in the admin SEO section set an absolute title; the
+    // template only applies to the rest (e.g. the admin sign-in page).
     title: {
       template: `%s – ${profile.displayName}`,
-      default: [profile.displayName, profile.jobTitle]
-        .filter(Boolean)
-        .join(" – "),
+      default: home.title,
     },
-    description: profile.bio,
+    description: home.description,
     keywords: profile.keywords,
     authors: [{ name: profile.displayName, url: SITE_URL }],
     creator: profile.displayName,
     robots: isNoindex() ? { index: false, follow: false } : undefined,
     openGraph: {
+      title: home.title,
+      description: home.description,
       siteName: profile.displayName,
       url: "/",
       type: "profile",
@@ -69,6 +76,8 @@ export async function generateMetadata(): Promise<Metadata> {
     },
     twitter: {
       card: "summary_large_image",
+      title: home.title,
+      description: home.description,
       site: xHandle,
       creator: xHandle,
       images: [ogImage],

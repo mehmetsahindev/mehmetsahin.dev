@@ -16,10 +16,14 @@ export function languageAlternates(paths: Partial<Record<Locale, string>>) {
 }
 
 /** Twitter card fields; set per page because child metadata replaces it. */
-export async function twitterCard(image: string): Promise<Metadata["twitter"]> {
+export async function twitterCard(
+  image: string,
+  text?: { title: string; description: string }
+): Promise<Metadata["twitter"]> {
   const handle = await getXHandle()
   return {
     card: "summary_large_image",
+    ...text,
     site: handle,
     creator: handle,
     images: [image],

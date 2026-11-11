@@ -1,16 +1,16 @@
 import type { MetadataRoute } from "next"
 
-import { getProfile } from "@/features/portfolio/data/queries"
+import { getSiteSeo } from "@/features/seo/data/queries"
 
 export const dynamic = "force-dynamic"
 
 export default async function manifest(): Promise<MetadataRoute.Manifest> {
-  const profile = await getProfile()
+  const site = await getSiteSeo()
 
   return {
-    short_name: profile.displayName,
-    name: profile.displayName,
-    description: profile.bio,
+    short_name: site.manifestShortName,
+    name: site.manifestName,
+    description: site.manifestDescription,
     icons: [
       { src: "/icon.svg", type: "image/svg+xml", sizes: "any" },
       { src: "/apple-icon", type: "image/png", sizes: "180x180" },

@@ -5,12 +5,14 @@ import { markdownResponse } from "@/lib/markdown-response"
 import { getPublishedPosts } from "@/features/blog/data/queries"
 import { postPath } from "@/features/blog/lib/paths"
 import { getProfile } from "@/features/portfolio/data/queries"
+import { getSiteSeo } from "@/features/seo/data/queries"
 
 export const dynamic = "force-dynamic"
 
 export async function GET() {
-  const [profile, ...sections] = await Promise.all([
+  const [profile, site, ...sections] = await Promise.all([
     getProfile(),
+    getSiteSeo(),
     ...LOCALES.map(async (locale) => ({
       locale,
       posts: await getPublishedPosts(locale),
@@ -30,7 +32,7 @@ export async function GET() {
 
   return markdownResponse(`# ${profile.displayName}
 
-> ${profile.bio}
+${toBlockquote(site.llmsIntro)}
 
 - [About](${SITE_URL}/about.md): A quick intro to me, my tech stack, and how to connect.
 - [Experience](${SITE_URL}/experience.md): Highlights from my career and key roles I've taken on.
@@ -41,4 +43,12 @@ export async function GET() {
 
 ${blogSections}
 `)
+}
+
+/** Markdown blockquote; blank lines separate paragraphs inside it. */
+function toBlockquote(text: string) {
+  return text
+    .split(/\n\s*\n/)
+    .map((paragraph) => `> ${paragraph.trim().replace(/\n/g, "\n> ")}`)
+    .join("\n>\n")
 }

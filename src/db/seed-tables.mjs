@@ -7,6 +7,7 @@ export const SEED_TABLES = [
   "media",
   "profile",
   "site_settings",
+  "seo_page",
   "social_link",
   "experience",
   "experience_position",

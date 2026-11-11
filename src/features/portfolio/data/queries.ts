@@ -76,7 +76,6 @@ export const getProfile = cached("profile", async (): Promise<ProfileData> => {
     displayName: row.displayName,
     username: row.username,
     jobTitle: row.jobTitle,
-    bio: row.bio,
     taglines: row.taglines,
     about: row.about,
     location: row.location,
@@ -94,7 +93,10 @@ export const getSiteSettings = cached(
   "site-settings",
   async (): Promise<SiteSettingsData> => {
     const [row] = await getDb().select().from(schema.siteSettings).limit(1)
-    return { homeSections: row?.homeSections ?? {} }
+    return {
+      homeSections: row?.homeSections ?? {},
+      siteSeo: row?.siteSeo ?? {},
+    }
   }
 )
 

@@ -32,7 +32,6 @@ export async function getProfileForAdmin(): Promise<ProfileFormData> {
       lastName: row.lastName,
       username: row.username,
       jobTitle: row.jobTitle,
-      bio: row.bio,
       taglines: row.taglines,
       about: row.about,
       location: row.location,

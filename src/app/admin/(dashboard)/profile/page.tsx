@@ -18,7 +18,7 @@ export default async function AdminProfilePage() {
     <AdminPage className="pb-0 md:pb-0">
       <AdminPageHeader
         title="Profile"
-        description="Name, bio, avatar and contact details."
+        description="Name, avatar and contact details."
       />
       <ProfileForm initial={initial} />
     </AdminPage>
