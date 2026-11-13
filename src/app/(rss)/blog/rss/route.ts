@@ -1,21 +1,19 @@
 import { LOCALE_TAGS } from "@/i18n/config"
-import { getMessages } from "@/i18n/messages"
 import { escapeXml } from "@/utils/string"
 
 import { SITE_URL } from "@/config/site"
 import { getPublishedPosts } from "@/features/blog/data/queries"
 import { blogPath, postPath } from "@/features/blog/lib/paths"
 import { getRequestLocale } from "@/features/blog/lib/request-locale"
-import { getProfile } from "@/features/portfolio/data/queries"
+import { getPageSeo } from "@/features/page-text/data/queries"
 
 export const dynamic = "force-dynamic"
 
 /** `/blog/rss` and `/tr/blog/rss` (rewritten by src/proxy.ts). */
 export async function GET(request: Request) {
   const locale = getRequestLocale(request)
-  const t = getMessages(locale).blog
-  const [profile, posts] = await Promise.all([
-    getProfile(),
+  const [seo, posts] = await Promise.all([
+    getPageSeo("blog", locale),
     getPublishedPosts(locale),
   ])
 
@@ -34,9 +32,9 @@ export async function GET(request: Request) {
   const rssFeed = `<?xml version="1.0" encoding="UTF-8" ?>
   <rss version="2.0">
     <channel>
-      <title>${escapeXml(`${t.title} | ${profile.displayName}`)}</title>
+      <title>${escapeXml(seo.title)}</title>
       <link>${SITE_URL}${blogPath(locale)}</link>
-      <description>${escapeXml(t.description)}</description>
+      <description>${escapeXml(seo.description)}</description>
       <language>${LOCALE_TAGS[locale]}</language>
       ${itemsXml}
     </channel>

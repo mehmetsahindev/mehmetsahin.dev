@@ -13,19 +13,24 @@ import { requireAdmin } from "@/features/admin/lib/session"
 import {
   getDefaultTemplate,
   getSeoPage,
+  ON_PAGE_FIELDS,
+  PAGE_TEXT_FIELDS,
   type SeoPageId,
-} from "@/features/seo/lib/pages"
+} from "@/features/page-text/lib/pages"
 import {
   SITE_SEO_FIELDS,
   SITE_SEO_VARIABLES,
   type SiteSeoKey,
-} from "@/features/seo/lib/site"
-import { findUnknownVariables } from "@/features/seo/lib/template"
+} from "@/features/page-text/lib/site"
+import { findUnknownVariables } from "@/features/page-text/lib/template"
 
 const entrySchema = z.object({
   locale: z.string().refine(isLocale),
   title: z.string().trim().max(200),
   description: z.string().trim().max(500),
+  tagline: z.string().trim().max(100).default(""),
+  heading: z.string().trim().max(200).default(""),
+  intro: z.string().trim().max(500).default(""),
 })
 
 const inputSchema = z.object({
@@ -36,7 +41,7 @@ const inputSchema = z.object({
 export type SaveSeoPageInput = z.input<typeof inputSchema>
 
 /**
- * Saves the templates of one page, for each of its languages. A template
+ * Saves the texts of one page, for each of its languages. A text set
  * equal to the default is stored as no row, so later changes to the
  * defaults still reach it.
  */
@@ -56,7 +61,12 @@ export async function saveSeoPageAction(
     if (!page.locales.includes(entry.locale)) {
       return { ok: false, error: "Unknown language for this page." }
     }
-    for (const field of ["title", "description"] as const) {
+    const fields = page.onPage
+      ? PAGE_TEXT_FIELDS
+      : PAGE_TEXT_FIELDS.filter(
+          (field) => !(ON_PAGE_FIELDS as readonly string[]).includes(field)
+        )
+    for (const field of fields) {
       const unknown = findUnknownVariables(entry[field], page.variables)
       if (unknown.length > 0) {
         fieldErrors[`${entry.locale}.${field}`] =
@@ -80,9 +90,18 @@ export async function saveSeoPageAction(
         eq(schema.seoPage.page, page.id),
         eq(schema.seoPage.locale, entry.locale)
       )
-      const isDefault =
-        (entry.title || fallback.title) === fallback.title &&
-        (entry.description || fallback.description) === fallback.description
+      // Pages without a heading never store one.
+      const values = Object.fromEntries(
+        PAGE_TEXT_FIELDS.map((field) => [
+          field,
+          !page.onPage && (ON_PAGE_FIELDS as readonly string[]).includes(field)
+            ? ""
+            : entry[field],
+        ])
+      ) as Record<(typeof PAGE_TEXT_FIELDS)[number], string>
+      const isDefault = PAGE_TEXT_FIELDS.every(
+        (field) => (values[field] || fallback[field]) === fallback[field]
+      )
 
       if (isDefault) {
         await tx.delete(schema.seoPage).where(key)
@@ -91,20 +110,15 @@ export async function saveSeoPageAction(
 
       await tx
         .insert(schema.seoPage)
-        .values({
-          page: page.id,
-          locale: entry.locale,
-          title: entry.title,
-          description: entry.description,
-        })
+        .values({ page: page.id, locale: entry.locale, ...values })
         .onConflictDoUpdate({
           target: [schema.seoPage.page, schema.seoPage.locale],
-          set: { title: entry.title, description: entry.description },
+          set: values,
         })
     }
   })
 
-  refreshPortfolio("/admin/seo")
+  refreshPortfolio("/admin/page-text")
   return { ok: true }
 }
 
@@ -146,6 +160,6 @@ export async function saveSiteSeoAction(
     .set({ siteSeo: stored })
     .where(eq(schema.siteSettings.id, 1))
 
-  refreshPortfolio("/admin/seo")
+  refreshPortfolio("/admin/page-text")
   return { ok: true }
 }

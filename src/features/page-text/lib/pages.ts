@@ -1,7 +1,7 @@
 import { DEFAULT_LOCALE, LOCALES, type Locale } from "@/i18n/config"
 import { getMessages } from "@/i18n/messages"
 
-/** Placeholders usable in title and description templates. */
+/** Placeholders usable in page text templates. */
 export const SEO_VARIABLES = {
   name: { label: "Display name from the profile" },
   jobTitle: { label: "Job title from the profile" },
@@ -13,7 +13,31 @@ export const SEO_VARIABLES = {
 export type SeoVariable = keyof typeof SEO_VARIABLES
 export type SeoVariables = Partial<Record<SeoVariable, string>>
 
-export type SeoTemplate = { title: string; description: string }
+/** Search and sharing texts, then the heading shown on the page. */
+export const PAGE_TEXT_FIELDS = [
+  "title",
+  "description",
+  "tagline",
+  "heading",
+  "intro",
+] as const
+
+export type PageTextField = (typeof PAGE_TEXT_FIELDS)[number]
+export type SeoTemplate = Record<PageTextField, string>
+
+/** The fields shown on the page itself, for pages that have a heading. */
+export const ON_PAGE_FIELDS = ["tagline", "heading", "intro"] as const
+
+function texts(values: Partial<SeoTemplate>): SeoTemplate {
+  return {
+    title: "",
+    description: "",
+    tagline: "",
+    heading: "",
+    intro: "",
+    ...values,
+  }
+}
 
 export type SeoPageConfig = {
   id: string
@@ -22,26 +46,34 @@ export type SeoPageConfig = {
   path: string
   locales: readonly Locale[]
   variables: readonly SeoVariable[]
+  /** Whether the page heading (tagline, heading, intro) is editable. */
+  onPage: boolean
   defaults: Partial<Record<Locale, SeoTemplate>>
 }
 
 const PROFILE_VARIABLES = ["name", "jobTitle"] as const
 
 function blogDefaults(locale: Locale): SeoTemplate {
-  return {
+  const t = getMessages(locale).blog
+  return texts({
     title: "Blog – {name}",
-    description: getMessages(locale).blog.description,
-  }
+    description: t.description,
+    tagline: t.tagline,
+    heading: t.description,
+  })
 }
 
-const POST_DEFAULT: SeoTemplate = {
+const POST_DEFAULT = texts({
   title: "{postTitle} – {name}",
   description: "{postSummary}",
-}
+})
+
+const BOOKMARKS_DESCRIPTION =
+  "Hand-picked articles, courses, books, and references worth your time."
 
 /**
- * Pages whose title and description can be edited in the admin, in the
- * order they are listed there. The defaults reproduce the original texts.
+ * Pages whose texts can be edited in the admin, in the order they are
+ * listed there. The defaults reproduce the original texts.
  */
 export const SEO_PAGES = [
   {
@@ -50,8 +82,9 @@ export const SEO_PAGES = [
     path: "/",
     locales: [DEFAULT_LOCALE],
     variables: PROFILE_VARIABLES,
+    onPage: false,
     defaults: {
-      en: { title: "{name} – {jobTitle}", description: "{jobTitle}" },
+      en: texts({ title: "{name} – {jobTitle}", description: "{jobTitle}" }),
     },
   },
   {
@@ -60,6 +93,7 @@ export const SEO_PAGES = [
     path: "/blog",
     locales: LOCALES,
     variables: PROFILE_VARIABLES,
+    onPage: true,
     defaults: { en: blogDefaults("en"), tr: blogDefaults("tr") },
   },
   {
@@ -68,6 +102,7 @@ export const SEO_PAGES = [
     path: "/blog/[slug]",
     locales: LOCALES,
     variables: [...PROFILE_VARIABLES, "postTitle", "postSummary", "postDate"],
+    onPage: false,
     defaults: { en: POST_DEFAULT, tr: POST_DEFAULT },
   },
   {
@@ -76,12 +111,15 @@ export const SEO_PAGES = [
     path: "/bookmarks",
     locales: [DEFAULT_LOCALE],
     variables: PROFILE_VARIABLES,
+    onPage: true,
     defaults: {
-      en: {
+      en: texts({
         title: "Bookmarks – {name}",
-        description:
-          "Hand-picked articles, courses, books, and references worth your time.",
-      },
+        description: BOOKMARKS_DESCRIPTION,
+        tagline: "Bookmarks",
+        heading: "Things worth your time.",
+        intro: "Hand-picked articles, courses, books, and references.",
+      }),
     },
   },
   {
@@ -90,8 +128,9 @@ export const SEO_PAGES = [
     path: "404",
     locales: [DEFAULT_LOCALE],
     variables: PROFILE_VARIABLES,
+    onPage: false,
     defaults: {
-      en: { title: "Page Not Found – {name}", description: "" },
+      en: texts({ title: "Page Not Found – {name}" }),
     },
   },
 ] as const satisfies readonly SeoPageConfig[]
@@ -112,3 +151,6 @@ export const DESCRIPTION_FALLBACK_PAGE: SeoPageId = "home"
 
 /** Recommended maximum lengths before search engines truncate. */
 export const SEO_LIMITS = { title: 60, description: 160 } as const
+
+/** Suggested lengths for the page heading, to keep the layout tidy. */
+export const ON_PAGE_LIMITS = { tagline: 30, heading: 80, intro: 200 } as const

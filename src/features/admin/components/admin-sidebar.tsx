@@ -22,7 +22,7 @@ import { SiteMark } from "@/components/site-mark"
 import type { AdminNavItem } from "../config/nav"
 import {
   ADMIN_NAV,
-  ADMIN_SEO_ITEM,
+  ADMIN_PAGE_TEXT_ITEM,
   ADMIN_SETTINGS_ITEM,
   findAdminNavItem,
 } from "../config/nav"
@@ -74,7 +74,7 @@ export function AdminSidebar({ user }: { user: AdminUser }) {
         <SidebarGroup className="mt-auto">
           <SidebarGroupContent>
             <SidebarMenu>
-              {[ADMIN_SEO_ITEM, ADMIN_SETTINGS_ITEM].map((item) => (
+              {[ADMIN_PAGE_TEXT_ITEM, ADMIN_SETTINGS_ITEM].map((item) => (
                 <NavItem
                   key={item.href}
                   item={item}

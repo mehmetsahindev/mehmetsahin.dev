@@ -14,6 +14,7 @@ import type { ProfileData } from "@/features/portfolio/data/types"
 import {
   DESCRIPTION_FALLBACK_PAGE,
   getDefaultTemplate,
+  PAGE_TEXT_FIELDS,
   type SeoPageId,
   type SeoTemplate,
   type SeoVariables,
@@ -28,7 +29,13 @@ export const getSeoOverrides = unstable_cache(
     return Object.fromEntries(
       rows.map((row) => [
         `${row.page}:${row.locale}`,
-        { title: row.title, description: row.description },
+        {
+          title: row.title,
+          description: row.description,
+          tagline: row.tagline,
+          heading: row.heading,
+          intro: row.intro,
+        },
       ])
     )
   },
@@ -44,10 +51,12 @@ export function effectiveTemplate(
 ): SeoTemplate {
   const fallback = getDefaultTemplate(page, locale)
   const saved = overrides[`${page}:${locale}`]
-  return {
-    title: saved?.title.trim() || fallback.title,
-    description: saved?.description.trim() || fallback.description,
-  }
+  return Object.fromEntries(
+    PAGE_TEXT_FIELDS.map((field) => [
+      field,
+      saved?.[field]?.trim() || fallback[field],
+    ])
+  ) as SeoTemplate
 }
 
 export function profileVariables(profile: ProfileData): SeoVariables {
@@ -64,7 +73,7 @@ export function formatPostDate(publishedAt: string, locale: Locale) {
   }).format(new Date(publishedAt))
 }
 
-/** Rendered title and description of a page. */
+/** Rendered texts of a page: search and sharing, then its heading. */
 export async function getPageSeo(
   page: SeoPageId,
   locale: Locale,
@@ -76,25 +85,35 @@ export async function getPageSeo(
   ])
   const template = effectiveTemplate(overrides, page, locale)
   const values = { ...profileVariables(profile), ...variables }
-  const title = renderTemplate(template.title, values)
-  const description = renderTemplate(template.description, values)
+  const rendered = Object.fromEntries(
+    PAGE_TEXT_FIELDS.map((field) => [
+      field,
+      renderTemplate(template[field], values),
+    ])
+  ) as SeoTemplate
 
-  if (!description && page !== DESCRIPTION_FALLBACK_PAGE) {
+  if (!rendered.description && page !== DESCRIPTION_FALLBACK_PAGE) {
     const home = await getPageSeo(DESCRIPTION_FALLBACK_PAGE, DEFAULT_LOCALE)
-    return { title, description: home.description }
+    rendered.description = home.description
   }
 
-  return { title, description }
+  return rendered
 }
 
-/** Manifest and llms.txt texts, with the defaults filled in. */
+/** Manifest, llms.txt and Markdown page texts, with the defaults filled in. */
 export async function getSiteSeo(): Promise<Record<SiteSeoKey, string>> {
-  const [settings, profile, home] = await Promise.all([
+  const fallbackPages = [
+    ...new Set(SITE_SEO_FIELDS.map((field) => field.fallback)),
+  ]
+  const [settings, profile, ...fallbacks] = await Promise.all([
     getSiteSettings(),
     getProfile(),
-    getPageSeo(DESCRIPTION_FALLBACK_PAGE, DEFAULT_LOCALE),
+    ...fallbackPages.map((page) => getPageSeo(page, DEFAULT_LOCALE)),
   ])
   const values = profileVariables(profile)
+  const descriptions = Object.fromEntries(
+    fallbackPages.map((page, index) => [page, fallbacks[index]!.description])
+  )
 
   return Object.fromEntries(
     SITE_SEO_FIELDS.map((field) => [
@@ -103,7 +122,7 @@ export async function getSiteSeo(): Promise<Record<SiteSeoKey, string>> {
         settings.siteSeo[field.key]?.trim() || field.default,
         values,
         { multiline: field.keepParagraphs }
-      ) || home.description,
+      ) || descriptions[field.fallback],
     ])
   ) as Record<SiteSeoKey, string>
 }

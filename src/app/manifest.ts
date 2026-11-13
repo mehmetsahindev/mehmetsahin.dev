@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next"
 
-import { getSiteSeo } from "@/features/seo/data/queries"
+import { getSiteSeo } from "@/features/page-text/data/queries"
 
 export const dynamic = "force-dynamic"
 

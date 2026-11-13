@@ -64,6 +64,13 @@
       "when": 1794392820665,
       "tag": "0008_remove_bio_site_seo",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1794557682354,
+      "tag": "0009_page_text_headings",
+      "breakpoints": true
     }
   ]
 }

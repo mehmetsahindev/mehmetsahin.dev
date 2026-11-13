@@ -4,8 +4,8 @@ import { SITE_URL } from "@/config/site"
 import { markdownResponse } from "@/lib/markdown-response"
 import { getPublishedPosts } from "@/features/blog/data/queries"
 import { postPath } from "@/features/blog/lib/paths"
+import { getSiteSeo } from "@/features/page-text/data/queries"
 import { getProfile } from "@/features/portfolio/data/queries"
-import { getSiteSeo } from "@/features/seo/data/queries"
 
 export const dynamic = "force-dynamic"
 
@@ -34,12 +34,12 @@ export async function GET() {
 
 ${toBlockquote(site.llmsIntro)}
 
-- [About](${SITE_URL}/about.md): A quick intro to me, my tech stack, and how to connect.
-- [Experience](${SITE_URL}/experience.md): Highlights from my career and key roles I've taken on.
-- [Education](${SITE_URL}/education.md): Where I studied and what I focused on.
-- [Projects](${SITE_URL}/projects.md): Selected projects.
-- [Blog](${SITE_URL}/blog.md): Every blog post, newest first, with publish dates.
-- [Bookmarks](${SITE_URL}/bookmarks.md): Articles, courses, books, references, and tools I recommend.
+- [About](${SITE_URL}/about.md): ${site.llmsAbout}
+- [Experience](${SITE_URL}/experience.md): ${site.llmsExperience}
+- [Education](${SITE_URL}/education.md): ${site.llmsEducation}
+- [Projects](${SITE_URL}/projects.md): ${site.llmsProjects}
+- [Blog](${SITE_URL}/blog.md): ${site.llmsBlog}
+- [Bookmarks](${SITE_URL}/bookmarks.md): ${site.llmsBookmarks}
 
 ${blogSections}
 `)

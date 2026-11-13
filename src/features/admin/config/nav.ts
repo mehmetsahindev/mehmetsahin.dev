@@ -9,8 +9,8 @@ import {
   ImageIcon,
   LayersIcon,
   LayoutDashboardIcon,
-  SearchIcon,
   SettingsIcon,
+  TypeIcon,
   UserRoundIcon,
 } from "lucide-react"
 
@@ -114,11 +114,11 @@ export const ADMIN_NAV: AdminNavGroup[] = [
   },
 ]
 
-export const ADMIN_SEO_ITEM: AdminNavItem = {
-  title: "SEO",
-  href: "/admin/seo",
-  icon: SearchIcon,
-  description: "Page titles and descriptions for search and sharing.",
+export const ADMIN_PAGE_TEXT_ITEM: AdminNavItem = {
+  title: "Page text",
+  href: "/admin/page-text",
+  icon: TypeIcon,
+  description: "Search and sharing texts, page headings and llms.txt.",
 }
 
 export const ADMIN_SETTINGS_ITEM: AdminNavItem = {
@@ -130,7 +130,7 @@ export const ADMIN_SETTINGS_ITEM: AdminNavItem = {
 
 export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
   ...ADMIN_NAV.flatMap((group) => group.items),
-  ADMIN_SEO_ITEM,
+  ADMIN_PAGE_TEXT_ITEM,
   ADMIN_SETTINGS_ITEM,
 ]
 

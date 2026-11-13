@@ -1,5 +1,6 @@
 import { SITE_URL } from "@/config/site"
 import { markdownResponse } from "@/lib/markdown-response"
+import { getSiteSeo } from "@/features/page-text/data/queries"
 import {
   getBookmarkCategories,
   getBookmarks,
@@ -8,9 +9,10 @@ import {
 export const dynamic = "force-dynamic"
 
 export async function GET() {
-  const [categories, bookmarks] = await Promise.all([
+  const [categories, bookmarks, site] = await Promise.all([
     getBookmarkCategories(),
     getBookmarks(),
+    getSiteSeo(),
   ])
 
   const sections = categories
@@ -22,7 +24,7 @@ export async function GET() {
 
   return markdownResponse(`# Bookmarks
 
-> Hand-picked articles, courses, books, references, and tools worth your time.
+> ${site.bookmarksMdIntro}
 
 ${bookmarks.length} bookmarks in total, grouped by category. They are also listed on ${SITE_URL}/bookmarks, filterable by category.
 

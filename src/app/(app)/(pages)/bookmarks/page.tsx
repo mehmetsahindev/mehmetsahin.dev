@@ -17,16 +17,12 @@ import { BookmarkItem } from "@/features/bookmark/components/bookmark-item"
 import { BookmarkList } from "@/features/bookmark/components/bookmark-list"
 import { BookmarkListFiltered } from "@/features/bookmark/components/bookmark-list-filtered"
 import type { BookmarkListEntry } from "@/features/bookmark/types"
+import { getPageSeo } from "@/features/page-text/data/queries"
 import {
   getBookmarkCategories,
   getBookmarks,
   getProfile,
 } from "@/features/portfolio/data/queries"
-import { getPageSeo } from "@/features/seo/data/queries"
-
-const title = "Bookmarks"
-const description =
-  "Hand-picked articles, courses, books, and references worth your time."
 
 export async function generateMetadata(): Promise<Metadata> {
   const [profile, seo] = await Promise.all([
@@ -59,14 +55,15 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 function getCollectionPageJsonLd(
-  items: { url: string }[]
+  items: { url: string }[],
+  seo: { title: string; description: string }
 ): WithContext<CollectionPage> {
   return {
     "@context": "https://schema.org",
     "@type": "CollectionPage",
     "@id": absoluteUrl("/bookmarks"),
-    name: title,
-    description,
+    name: seo.title,
+    description: seo.description,
     url: absoluteUrl("/bookmarks"),
     mainEntity: {
       "@type": "ItemList",
@@ -82,9 +79,10 @@ function getCollectionPageJsonLd(
 }
 
 export default async function Page() {
-  const [bookmarks, categories] = await Promise.all([
+  const [bookmarks, categories, text] = await Promise.all([
     getBookmarks(),
     getBookmarkCategories(),
+    getPageSeo("bookmarks", "en"),
   ])
 
   const entries = bookmarks.map<BookmarkListEntry>((bookmark) => ({
@@ -100,7 +98,7 @@ export default async function Page() {
 
   return (
     <>
-      <JsonLdScript data={getCollectionPageJsonLd(bookmarks)} />
+      <JsonLdScript data={getCollectionPageJsonLd(bookmarks, text)} />
 
       <JsonLdScript
         data={jsonLdBreadcrumbList([
@@ -117,11 +115,11 @@ export default async function Page() {
 
       <div className="min-h-svh">
         <PageHeading>
-          <PageHeadingTagline>Bookmarks</PageHeadingTagline>
-          <PageHeadingTitle>Things worth your time.</PageHeadingTitle>
-          <PageHeadingDescription>
-            Hand-picked articles, courses, books, and references.
-          </PageHeadingDescription>
+          <PageHeadingTagline>{text.tagline}</PageHeadingTagline>
+          <PageHeadingTitle>{text.heading}</PageHeadingTitle>
+          {text.intro && (
+            <PageHeadingDescription>{text.intro}</PageHeadingDescription>
+          )}
         </PageHeading>
 
         <div className="h-4" />

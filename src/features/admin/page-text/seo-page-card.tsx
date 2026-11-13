@@ -21,23 +21,28 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
+import type { ON_PAGE_FIELDS } from "@/features/page-text/lib/pages"
 import {
   getSeoPage,
+  ON_PAGE_LIMITS,
+  PAGE_TEXT_FIELDS,
   SEO_LIMITS,
   SEO_VARIABLES,
   type SeoPageId,
   type SeoTemplate,
   type SeoVariables,
-} from "@/features/seo/lib/pages"
+} from "@/features/page-text/lib/pages"
 import {
   findUnknownVariables,
   renderTemplate,
-} from "@/features/seo/lib/template"
+} from "@/features/page-text/lib/template"
 
 import { saveSeoPageAction } from "./actions"
 
 type Field = keyof SeoTemplate
 type Templates = Partial<Record<Locale, SeoTemplate>>
+
+const SEARCH_FIELDS = ["title", "description"] as const satisfies Field[]
 
 export type SeoPageCardProps = {
   pageId: SeoPageId
@@ -76,15 +81,16 @@ export function SeoPageCard({
   >({})
   const lastField = useRef<Field>("title")
 
-  const isDirty = locales.some(
-    (item) =>
-      values[item]?.title !== saved[item]?.title ||
-      values[item]?.description !== saved[item]?.description
+  const textFields: readonly Field[] = page.onPage
+    ? PAGE_TEXT_FIELDS
+    : SEARCH_FIELDS
+  const isDirty = locales.some((item) =>
+    textFields.some((field) => values[item]?.[field] !== saved[item]?.[field])
   )
-  const isDefault = locales.every(
-    (item) =>
-      values[item]?.title === defaults[item]?.title &&
-      values[item]?.description === defaults[item]?.description
+  const isDefault = locales.every((item) =>
+    textFields.every(
+      (field) => values[item]?.[field] === defaults[item]?.[field]
+    )
   )
 
   const setField = (target: Locale, field: Field, value: string) => {
@@ -118,7 +124,7 @@ export function SeoPageCard({
     // Fields the browser cannot check: unknown variables.
     const found: Record<string, string> = {}
     for (const item of locales) {
-      for (const field of ["title", "description"] as const) {
+      for (const field of textFields) {
         const unknown = findUnknownVariables(
           values[item]?.[field] ?? "",
           page.variables
@@ -141,11 +147,12 @@ export function SeoPageCard({
       const next: Templates = Object.fromEntries(
         locales.map((item) => [
           item,
-          {
-            title: values[item]!.title.trim() || defaults[item]!.title,
-            description:
-              values[item]!.description.trim() || defaults[item]!.description,
-          },
+          Object.fromEntries(
+            PAGE_TEXT_FIELDS.map((field) => [
+              field,
+              values[item]![field].trim() || defaults[item]![field],
+            ])
+          ) as SeoTemplate,
         ])
       )
       const result = await saveSeoPageAction({
@@ -166,8 +173,9 @@ export function SeoPageCard({
 
   const resetToDefault = () => {
     for (const item of locales) {
-      setField(item, "title", defaults[item]!.title)
-      setField(item, "description", defaults[item]!.description)
+      for (const field of textFields) {
+        setField(item, field, defaults[item]![field])
+      }
     }
   }
 
@@ -178,6 +186,7 @@ export function SeoPageCard({
       sample={samples[item] ?? {}}
       url={urls[item] ?? ""}
       descriptionFallback={descriptionFallback}
+      onPage={page.onPage}
       errors={errors}
       registerField={(field, element) => {
         fields.current[`${item}.${field}`] = element
@@ -215,8 +224,7 @@ export function SeoPageCard({
                 <TabsTrigger key={item} value={item} className="px-3">
                   {item.toUpperCase()}
                   <span className="sr-only">{LOCALE_LABELS[item]}</span>
-                  {(errors[`${item}.title`] ||
-                    errors[`${item}.description`]) && (
+                  {textFields.some((field) => errors[`${item}.${field}`]) && (
                     <span className="size-1.5 rounded-full bg-destructive" />
                   )}
                 </TabsTrigger>
@@ -303,6 +311,7 @@ function SeoFields({
   sample,
   url,
   descriptionFallback,
+  onPage,
   errors,
   registerField,
   onFocusField,
@@ -313,6 +322,7 @@ function SeoFields({
   sample: SeoVariables
   url: string
   descriptionFallback?: string
+  onPage: boolean
   errors: Record<string, string>
   registerField: (
     field: Field,
@@ -324,9 +334,47 @@ function SeoFields({
   const title = renderTemplate(value.title, sample)
   const description =
     renderTemplate(value.description, sample) || descriptionFallback || ""
+  const heading = {
+    tagline: renderTemplate(value.tagline, sample),
+    heading: renderTemplate(value.heading, sample),
+    intro: renderTemplate(value.intro, sample),
+  }
+
+  const textField = (
+    field: (typeof ON_PAGE_FIELDS)[number],
+    label: string,
+    multiline = false
+  ) => {
+    const Control = multiline ? Textarea : Input
+    return (
+      <SeoField
+        id={`${locale}-${field}`}
+        label={label}
+        length={heading[field].length}
+        limit={ON_PAGE_LIMITS[field]}
+        error={errors[`${locale}.${field}`]}
+      >
+        <Control
+          id={`${locale}-${field}`}
+          ref={(element: HTMLInputElement | HTMLTextAreaElement | null) =>
+            registerField(field, element)
+          }
+          value={value[field]}
+          rows={multiline ? 2 : undefined}
+          placeholder={field === "intro" ? "Optional" : undefined}
+          aria-invalid={Boolean(errors[`${locale}.${field}`])}
+          onFocus={() => onFocusField(field)}
+          onChange={(
+            event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
+          ) => onChange(field, event.target.value)}
+        />
+      </SeoField>
+    )
+  }
 
   return (
     <div className="flex flex-col gap-4">
+      {onPage && <GroupLabel>Search & sharing</GroupLabel>}
       <SeoField
         id={`${locale}-title`}
         label="Title"
@@ -368,6 +416,61 @@ function SeoFields({
       </SeoField>
 
       <SearchPreview title={title} description={description} url={url} />
+
+      {onPage && (
+        <>
+          <GroupLabel className="mt-4">On the page</GroupLabel>
+          {textField("tagline", "Tagline")}
+          {textField("heading", "Heading")}
+          {textField("intro", "Introduction", true)}
+          <HeadingPreview {...heading} />
+        </>
+      )}
+    </div>
+  )
+}
+
+function GroupLabel({
+  className,
+  children,
+}: {
+  className?: string
+  children: React.ReactNode
+}) {
+  return (
+    <h3
+      className={cn(
+        "border-b border-line pb-2 font-mono text-xs tracking-wider text-muted-foreground uppercase",
+        className
+      )}
+    >
+      {children}
+    </h3>
+  )
+}
+
+/** Rough preview of the heading at the top of the page. */
+function HeadingPreview({
+  tagline,
+  heading,
+  intro,
+}: {
+  tagline: string
+  heading: string
+  intro: string
+}) {
+  return (
+    <div className="flex flex-col gap-1.5 rounded-lg bg-muted/50 p-4">
+      <p className="text-xs text-muted-foreground">Page preview</p>
+      <p className="font-mono text-xs text-muted-foreground">
+        {tagline || "(empty)"}
+      </p>
+      <p className="font-heading text-2xl font-medium tracking-tight text-balance">
+        {heading || "(empty)"}
+      </p>
+      {intro && (
+        <p className="text-sm text-pretty text-muted-foreground">{intro}</p>
+      )}
     </div>
   )
 }

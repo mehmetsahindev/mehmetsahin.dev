@@ -8,31 +8,32 @@ import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
 import { Textarea } from "@/components/ui/textarea"
 import { toast } from "@/components/ui/toast"
-import type { SeoVariables } from "@/features/seo/lib/pages"
+import type { SeoPageId, SeoVariables } from "@/features/page-text/lib/pages"
 import {
   SITE_SEO_FIELDS,
+  SITE_SEO_GROUPS,
   SITE_SEO_VARIABLES,
   type SiteSeoKey,
-} from "@/features/seo/lib/site"
-import { renderTemplate } from "@/features/seo/lib/template"
+} from "@/features/page-text/lib/site"
+import { renderTemplate } from "@/features/page-text/lib/template"
 
 import { saveSiteSeoAction } from "./actions"
 
 type Values = Record<SiteSeoKey, string>
 
 /**
- * Manifest and llms.txt texts. Fields start empty when they use the default,
- * which is shown as the placeholder.
+ * Manifest, llms.txt and Markdown page texts. Fields start empty when they
+ * use the default, which is shown as the placeholder.
  */
 export function SiteSeoCard({
   initial,
   sample,
-  homeDescription,
+  descriptions,
 }: {
   initial: Values
   sample: SeoVariables
-  /** Used when a field and its default are both empty. */
-  homeDescription: string
+  /** Page descriptions used when a field and its default are both empty. */
+  descriptions: Partial<Record<SeoPageId, string>>
 }) {
   const [values, setValues] = useState(initial)
   const [saved, setSaved] = useState(initial)
@@ -81,59 +82,26 @@ export function SiteSeoCard({
       </header>
 
       <div className="flex flex-col gap-5 p-4">
-        {SITE_SEO_FIELDS.map((field) => {
-          const fallback =
-            renderTemplate(field.default, sample) || homeDescription
-          const rendered =
-            renderTemplate(values[field.key], sample, {
-              multiline: field.keepParagraphs,
-            }) || fallback
-          const error = errors[field.key]
-          const Control = field.multiline ? Textarea : Input
-
-          return (
-            <div key={field.key} className="flex flex-col gap-1.5">
-              <label htmlFor={field.key} className="text-sm font-medium">
-                {field.label}
-              </label>
-              <Control
-                id={field.key}
-                value={values[field.key]}
-                placeholder={fallback}
-                rows={field.key === "llmsIntro" ? 5 : 3}
-                aria-invalid={Boolean(error)}
-                onChange={(
-                  event: React.ChangeEvent<
-                    HTMLInputElement | HTMLTextAreaElement
-                  >
-                ) => {
-                  const value = event.target.value
-                  setValues((current) => ({ ...current, [field.key]: value }))
-                }}
-              />
-              <div className="flex items-start justify-between gap-4 text-xs">
-                <span
-                  className={cn(
-                    "text-pretty",
-                    error ? "text-destructive" : "text-muted-foreground"
-                  )}
-                >
-                  {error ?? field.description}
-                </span>
-                <span
-                  className={cn(
-                    "shrink-0 font-mono text-muted-foreground tabular-nums",
-                    rendered.length > field.limit &&
-                      "text-amber-600 dark:text-amber-400"
-                  )}
-                  title="Length with the variables filled in"
-                >
-                  {rendered.length} / {field.limit}
-                </span>
-              </div>
+        {SITE_SEO_GROUPS.map((group, groupIndex) => (
+          <div key={group.id} className="flex flex-col gap-5">
+            <div
+              className={cn(
+                "flex flex-col gap-0.5 border-b border-line pb-2",
+                groupIndex > 0 && "mt-4"
+              )}
+            >
+              <h3 className="font-mono text-xs tracking-wider text-muted-foreground uppercase">
+                {group.label}
+              </h3>
+              <p className="text-xs text-muted-foreground">
+                {group.description}
+              </p>
             </div>
-          )
-        })}
+            {SITE_SEO_FIELDS.filter((field) => field.group === group.id).map(
+              (field) => renderField(field)
+            )}
+          </div>
+        ))}
 
         <p className="text-xs text-pretty text-muted-foreground">
           Empty fields use the text shown in grey. Variables:{" "}
@@ -175,4 +143,58 @@ export function SiteSeoCard({
       </footer>
     </section>
   )
+
+  function renderField(field: (typeof SITE_SEO_FIELDS)[number]) {
+    const fallback =
+      renderTemplate(field.default, sample) ||
+      descriptions[field.fallback] ||
+      ""
+    const rendered =
+      renderTemplate(values[field.key], sample, {
+        multiline: field.keepParagraphs,
+      }) || fallback
+    const error = errors[field.key]
+    const Control = field.multiline ? Textarea : Input
+
+    return (
+      <div key={field.key} className="flex flex-col gap-1.5">
+        <label htmlFor={field.key} className="text-sm font-medium">
+          {field.label}
+        </label>
+        <Control
+          id={field.key}
+          value={values[field.key]}
+          placeholder={fallback}
+          rows={field.key === "llmsIntro" ? 5 : 3}
+          aria-invalid={Boolean(error)}
+          onChange={(
+            event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
+          ) => {
+            const value = event.target.value
+            setValues((current) => ({ ...current, [field.key]: value }))
+          }}
+        />
+        <div className="flex items-start justify-between gap-4 text-xs">
+          <span
+            className={cn(
+              "text-pretty",
+              error ? "text-destructive" : "text-muted-foreground"
+            )}
+          >
+            {error ?? field.description}
+          </span>
+          <span
+            className={cn(
+              "shrink-0 font-mono text-muted-foreground tabular-nums",
+              rendered.length > field.limit &&
+                "text-amber-600 dark:text-amber-400"
+            )}
+            title="Length with the variables filled in"
+          >
+            {rendered.length} / {field.limit}
+          </span>
+        </div>
+      </div>
+    )
+  }
 }

@@ -10,6 +10,7 @@ import { jsonLdBreadcrumbList, JsonLdScript } from "@/lib/json-ld"
 import { absoluteUrl } from "@/lib/utils"
 import {
   PageHeading,
+  PageHeadingDescription,
   PageHeadingTagline,
   PageHeadingTitle,
 } from "@/components/page-heading"
@@ -25,7 +26,7 @@ import {
 } from "@/features/blog/lib/metadata"
 import { blogPath, postPath } from "@/features/blog/lib/paths"
 import type { PostSummary } from "@/features/blog/types"
-import { getPageSeo } from "@/features/seo/data/queries"
+import { getPageSeo } from "@/features/page-text/data/queries"
 
 type Props = { params: Promise<{ locale: string }> }
 
@@ -68,17 +69,17 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 function getBlogJsonLd(
   locale: Locale,
-  posts: PostSummary[]
+  posts: PostSummary[],
+  seo: { title: string; description: string }
 ): WithContext<Blog> {
-  const t = getMessages(locale).blog
   const url = absoluteUrl(blogPath(locale))
 
   return {
     "@context": "https://schema.org",
     "@type": "Blog",
     "@id": url,
-    name: t.title,
-    description: t.description,
+    name: seo.title,
+    description: seo.description,
     inLanguage: LOCALE_TAGS[locale],
     url,
     isPartOf: { "@id": JSON_LD_ID.website },
@@ -95,11 +96,14 @@ function getBlogJsonLd(
 export default async function BlogPage({ params }: Props) {
   const locale = await resolveLocale(params)
   const t = getMessages(locale).blog
-  const posts = await getPublishedPosts(locale)
+  const [posts, text] = await Promise.all([
+    getPublishedPosts(locale),
+    getPageSeo("blog", locale),
+  ])
 
   return (
     <div lang={LOCALE_TAGS[locale]}>
-      <JsonLdScript data={getBlogJsonLd(locale, posts)} />
+      <JsonLdScript data={getBlogJsonLd(locale, posts, text)} />
       <JsonLdScript
         data={jsonLdBreadcrumbList([
           { name: t.home, href: "/" },
@@ -109,8 +113,11 @@ export default async function BlogPage({ params }: Props) {
 
       <div className="min-h-svh">
         <PageHeading>
-          <PageHeadingTagline>{t.tagline}</PageHeadingTagline>
-          <PageHeadingTitle>{t.description}</PageHeadingTitle>
+          <PageHeadingTagline>{text.tagline}</PageHeadingTagline>
+          <PageHeadingTitle>{text.heading}</PageHeadingTitle>
+          {text.intro && (
+            <PageHeadingDescription>{text.intro}</PageHeadingDescription>
+          )}
         </PageHeading>
 
         <div className="h-4" />

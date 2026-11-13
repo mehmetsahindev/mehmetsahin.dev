@@ -15,8 +15,8 @@ import { META_THEME_COLORS, SITE_URL } from "@/config/site"
 import { fontVariables } from "@/lib/fonts"
 import { isNoindex } from "@/lib/indexing"
 import { Providers } from "@/components/providers"
+import { getPageSeo } from "@/features/page-text/data/queries"
 import { getProfile, getXHandle } from "@/features/portfolio/data/queries"
-import { getPageSeo } from "@/features/seo/data/queries"
 
 // Content comes from the database (cached and revalidated on save), which is
 // not reachable while building the Docker image.

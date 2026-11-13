@@ -45,7 +45,7 @@ import {
 } from "@/features/doc/components/doc-layout"
 import { DocPageRoot } from "@/features/doc/components/doc-page-root"
 import { DocShareMenu } from "@/features/doc/components/doc-share-menu"
-import { formatPostDate, getPageSeo } from "@/features/seo/data/queries"
+import { formatPostDate, getPageSeo } from "@/features/page-text/data/queries"
 
 type Props = { params: Promise<{ locale: string; slug: string }> }
 
